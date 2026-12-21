@@ -15,7 +15,7 @@ Single-user CLI app for a student tracking daily expenses and monthly category b
 - **R4 (Monthly summary)**: `summary --month [--category]` lists categories with expenses or budgets in that month alphabetically with `Spent`, `Budget`, and `Remaining` (`limit - spent`, negative if overspent, or `N/A` if unbudgeted), ending with `Total spent: <sum>` (or `No records for this period.` and `Total spent: 0.00`).
 - **R5 (Durable persistence)**: saved data persists across runs and survives Docker container replacement when `/data` uses a mounted volume.
 - **R6 (CSV export)**: `export-csv --file [--month] [--category] [--min-amount]` exports matching expenses sorted by `(date, id)` to UTF-8 CSV with header `date,category,amount,description` and prints `Exported <N> expense(s) to <file>`.
-- **R7 (CSV import)**: `import-csv --file` validates the `date,category,amount,description` header and all 4-column rows before saving anything; on success appends sequential IDs and prints `Imported <N> expense(s) from <file>`, and on failure prints `Error: Line <N>: ...` to `stderr` (exit `1`) without modifying stored data.
+- **R7 (CSV import)**: `import-csv --file` reads UTF-8 CSV files (with or without a leading BOM), validates the `date,category,amount,description` header and all 4-column rows before saving anything; on success appends sequential IDs and prints `Imported <N> expense(s) from <file>`, and on failure prints `Error: Line <N>: ...` to `stderr` (exit `1`) without modifying stored data.
 - **R8 (Errors and exit codes)**: validation, storage, and I/O errors write `Error: <message>` to `stderr` with exit code `1` and no traceback; invalid CLI flags return exit code `2`.
 - **R9 (Minimum amount filter, `v1.1.0`)**: optional `--min-amount <number>` on `list` and `export-csv` keeps expenses with `amount >= min_amount`, combined via AND with `--month` and `--category`, using the same money validation rules.
 
@@ -24,7 +24,7 @@ Single-user CLI app for a student tracking daily expenses and monthly category b
 - **Date / month**: real `YYYY-MM-DD` dates and `YYYY-MM` months (`01`..`12`); reject impossible dates (`2026-02-30`) or wrong formats (`2026-3-1`, `2026/03/01`).
 - **Amount / limit / min-amount**: positive decimal `> 0` with up to 2 decimals; reject `0`, negatives, `> 2` decimals (`1.234`), or non-numbers.
 - **Category / description**: non-empty single-line text after trimming (`1..50` chars without commas for category; `1..200` chars for description).
-- **CSV**: existing UTF-8 file with exact header `date,category,amount,description` and 4 valid fields per row.
+- **CSV**: existing UTF-8 file (with or without a leading BOM on import; BOM-free UTF-8 on export) with exact header `date,category,amount,description` and 4 valid fields per row.
 
 ## 4. Acceptance Examples
 

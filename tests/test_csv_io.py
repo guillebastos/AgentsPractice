@@ -111,6 +111,61 @@ class TestCsvIo(unittest.TestCase):
         with self.assertRaises(ValidationError):
             read_expenses_csv(csv_path)
 
+    def test_write_expenses_csv_is_bom_free_utf8(self) -> None:
+        csv_path = self.base_path / "bom_free.csv"
+        expenses = [
+            Expense(
+                id=1,
+                date="2026-03-05",
+                category="food",
+                amount=Decimal("12.50"),
+                description="Coffee",
+            )
+        ]
+
+        written = write_expenses_csv(csv_path, expenses)
+        self.assertEqual(written, 1)
+        raw_bytes = csv_path.read_bytes()
+        self.assertFalse(raw_bytes.startswith(b"\xef\xbb\xbf"))
+        self.assertEqual(
+            raw_bytes,
+            b"date,category,amount,description\n2026-03-05,food,12.50,Coffee\n",
+        )
+
+    def test_read_utf8_bom_csv_succeeds(self) -> None:
+        csv_path = self.base_path / "bom.csv"
+        csv_path.write_text(
+            "date,category,amount,description\n2026-03-05,food,12.50,Coffee\n",
+            encoding="utf-8-sig",
+        )
+
+        rows = read_expenses_csv(csv_path)
+        self.assertEqual(rows, [("2026-03-05", "food", Decimal("12.50"), "Coffee")])
+
+    def test_read_bom_only_file_reports_line_1_header_error(self) -> None:
+        csv_path = self.base_path / "bom_only.csv"
+        csv_path.write_bytes(b"\xef\xbb\xbf")
+
+        with self.assertRaises(ValidationError) as ctx:
+            read_expenses_csv(csv_path)
+        self.assertEqual(
+            str(ctx.exception),
+            "Line 1: Invalid CSV header. Expected 'date,category,amount,description'.",
+        )
+
+    def test_read_utf8_bom_csv_invalid_row_reports_exact_line(self) -> None:
+        csv_path = self.base_path / "bom_bad_row.csv"
+        csv_path.write_text(
+            "date,category,amount,description\n"
+            "2026-03-01,food,12.50,Lunch\n"
+            "2026-03-02,food,-3.00,Invalid row\n",
+            encoding="utf-8-sig",
+        )
+
+        with self.assertRaises(ValidationError) as ctx:
+            read_expenses_csv(csv_path)
+        self.assertEqual(str(ctx.exception), "Line 3: Amount must be greater than 0.")
+
 
 class TestServiceCsvIntegration(unittest.TestCase):
     def setUp(self) -> None:
@@ -187,6 +242,25 @@ class TestServiceCsvIntegration(unittest.TestCase):
         imported = service.import_csv(csv_path)
         self.assertEqual(imported, 0)
         self.assertFalse(store_path.exists())
+
+    def test_import_utf8_bom_csv_is_atomic_on_invalid_row(self) -> None:
+        store_path = self.base_path / "store.json"
+        repo = JsonStorageRepository(store_path)
+        service = ExpenseService(repo)
+        service.add_expense("2026-03-01", "food", "10.00", "Existing")
+
+        bad_bom_csv = self.base_path / "bad_bom.csv"
+        bad_bom_csv.write_text(
+            "date,category,amount,description\n"
+            "2026-03-02,food,12.50,Valid row\n"
+            "2026-03-03,food,-3.00,Invalid row\n",
+            encoding="utf-8-sig",
+        )
+
+        with self.assertRaises(ValidationError) as ctx:
+            service.import_csv(bad_bom_csv)
+        self.assertEqual(str(ctx.exception), "Line 3: Amount must be greater than 0.")
+        self.assertEqual(len(repo.load_expenses()), 1)
 
 
 if __name__ == "__main__":

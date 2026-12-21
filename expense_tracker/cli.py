@@ -217,12 +217,12 @@ def _execute_command(args: argparse.Namespace, service: ExpenseService) -> str:
         csv_path = _require_file_path(args.file_path)
         expense_filter = _build_filter(args.month, args.category, args.min_amount)
         count = service.export_csv(csv_path, expense_filter)
-        return f"Exported {count} expense(s) to {args.file_path}"
+        return f"Exported {count} expense(s) to {csv_path}"
 
     if args.command == "import-csv":
         csv_path = _require_file_path(args.file_path)
         count = service.import_csv(csv_path)
-        return f"Imported {count} expense(s) from {args.file_path}"
+        return f"Imported {count} expense(s) from {csv_path}"
 
     raise ValidationError(f"Unknown command '{args.command}'.")
 
