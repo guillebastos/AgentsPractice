@@ -14,7 +14,8 @@ from expense_tracker.models import (
     parse_money,
 )
 
-CSV_ENCODING = "utf-8"
+CSV_READ_ENCODING = "utf-8-sig"
+CSV_WRITE_ENCODING = "utf-8"
 CSV_LINE_TERMINATOR = "\n"
 HEADER_LINE_NUMBER = 1
 FIRST_DATA_LINE_NUMBER = 2
@@ -30,7 +31,7 @@ def read_expenses_csv(path: Path) -> list[ParsedExpenseRow]:
 
     parsed_rows: list[ParsedExpenseRow] = []
     try:
-        with csv_path.open(mode="r", encoding=CSV_ENCODING, newline="") as handle:
+        with csv_path.open(mode="r", encoding=CSV_READ_ENCODING, newline="") as handle:
             reader = csv.reader(handle)
             header = next(reader, None)
             if header is None or tuple(header) != CSV_HEADERS:
@@ -71,7 +72,7 @@ def write_expenses_csv(path: Path, expenses: list[Expense]) -> int:
     """Write expenses to a UTF-8 CSV file, creating parent directories if needed."""
     csv_path = Path(path)
     csv_path.parent.mkdir(parents=True, exist_ok=True)
-    with csv_path.open(mode="w", encoding=CSV_ENCODING, newline="") as handle:
+    with csv_path.open(mode="w", encoding=CSV_WRITE_ENCODING, newline="") as handle:
         writer = csv.writer(handle, lineterminator=CSV_LINE_TERMINATOR)
         writer.writerow(CSV_HEADERS)
         for expense in expenses:

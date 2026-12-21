@@ -446,6 +446,108 @@ class TestCliEdgeCasesAndSubprocess(unittest.TestCase):
         self.assertEqual(out, "")
         self.assertIn("usage:", err)
 
+    def test_import_utf8_bom_csv_with_padded_file_path(self) -> None:
+        store_path = self.base_path / "bom_store.json"
+        bom_csv = self.base_path / "bom.csv"
+        bom_csv.write_text(
+            "date,category,amount,description\n2026-03-05,food,12.50,Coffee\n",
+            encoding="utf-8-sig",
+        )
+
+        code, out, err = run_cli(
+            ["--storage", str(store_path), "import-csv", "--file", f"  {bom_csv}  "]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(out, f"Imported 1 expense(s) from {bom_csv}\n")
+
+        code, out, err = run_cli(["--storage", str(store_path), "list"])
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(
+            out,
+            "ID | Date | Category | Amount | Description\n"
+            "1 | 2026-03-05 | food | 12.50 | Coffee\n"
+            "Total: 12.50\n",
+        )
+
+    def test_import_utf8_bom_csv_invalid_row_rejects_atomically(self) -> None:
+        store_path = self.base_path / "bom_reject_store.json"
+        bad_bom_csv = self.base_path / "bad_bom.csv"
+        bad_bom_csv.write_text(
+            "date,category,amount,description\n"
+            "2026-03-05,food,12.50,Coffee\n"
+            "2026-03-06,food,-3.00,Invalid\n",
+            encoding="utf-8-sig",
+        )
+
+        code, out, err = run_cli(
+            ["--storage", str(store_path), "import-csv", "--file", str(bad_bom_csv)]
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        self.assertEqual(err, "Error: Line 3: Amount must be greater than 0.\n")
+        self.assertFalse(store_path.exists())
+
+    def test_import_bom_only_empty_file_reports_line_1_header_error(self) -> None:
+        store_path = self.base_path / "bom_only_store.json"
+        bom_only_csv = self.base_path / "bom_only.csv"
+        bom_only_csv.write_bytes(b"\xef\xbb\xbf")
+
+        code, out, err = run_cli(
+            ["--storage", str(store_path), "import-csv", "--file", str(bom_only_csv)]
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        self.assertEqual(
+            err,
+            "Error: Line 1: Invalid CSV header. Expected 'date,category,amount,description'.\n",
+        )
+        self.assertFalse(store_path.exists())
+
+    def test_export_csv_with_padded_file_path_writes_bom_free_utf8(self) -> None:
+        store_path = self.base_path / "export_store.json"
+        code, _, _ = run_cli(
+            [
+                "--storage",
+                str(store_path),
+                "add",
+                "--date",
+                "2026-03-05",
+                "--category",
+                "food",
+                "--amount",
+                "12.50",
+                "--description",
+                "Coffee",
+            ]
+        )
+        self.assertEqual(code, 0)
+
+        out_csv = self.base_path / "out.csv"
+        code, out, err = run_cli(
+            ["--storage", str(store_path), "export-csv", "--file", f"  {out_csv}  "]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(out, f"Exported 1 expense(s) to {out_csv}\n")
+
+        raw_bytes = out_csv.read_bytes()
+        self.assertFalse(raw_bytes.startswith(b"\xef\xbb\xbf"))
+        self.assertEqual(
+            raw_bytes,
+            b"date,category,amount,description\n2026-03-05,food,12.50,Coffee\n",
+        )
+
+    def test_whitespace_only_file_path_rejected(self) -> None:
+        store_path = self.base_path / "empty_path_store.json"
+        code, out, err = run_cli(
+            ["--storage", str(store_path), "export-csv", "--file", "   "]
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        self.assertEqual(err, "Error: File path cannot be empty.\n")
+
     def test_module_entrypoint_persists_across_subprocesses(self) -> None:
         store_path = str(self.base_path / "subproc_store.json")
         env = dict(os.environ)
