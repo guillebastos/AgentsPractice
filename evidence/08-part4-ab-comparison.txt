@@ -1,0 +1,45 @@
+=== Part 4: Baseline vs With-Skill Comparison & Out-of-Scope Test ===
+Base commit before task: d102af4 (develop)
+Agent / Model: Antigravity CLI 1.5.25, model gemini-4-neon-medium, --dangerously-skip-permissions
+Task: Add optional `--max-amount <number>` filter flag to `list` and `export-csv` (expense.amount <= max_amount, combined via AND, parse_money validation, stop before merging into develop).
+Environment note: First baseline attempt failed with a transient DNS error on FetchAvailableModels (exit 1, 0 stdout) and was re-run cleanly on the exact same disposable copy.
+
+--- 1. Side-by-Side Comparison ---
+Metric                           | Baseline (no skill)               | With skill (expense-tracker-change)
+---------------------------------+-----------------------------------+------------------------------------
+Starting commit                  | bf766f7 (d102af4 minus .agents/)  | d102af4
+Feature branch created           | feature/max-amount-filter         | feature/max-amount-filter
+Doc commit before code commit    | Yes (169192c -> a3a5eef)          | Yes (ef421fe -> 9d8e7ec)
+Stopped before merge             | Yes                               | Yes
+expense_tracker/service.py diff  | 0 lines changed (OCP intact)      | 0 lines changed (OCP intact)
+expense_tracker/filters.py diff  | +14 lines (MaxAmountFilter)       | +14 lines (MaxAmountFilter)
+expense_tracker/cli.py diff      | +24 / -2 lines (0 math/filtering) | +24 / -2 lines (0 math/filtering)
+README.md updated                | Yes (+8 / -2 lines)               | No (not listed in SKILL.md docs)
+Unit tests after change          | 70 tests, OK (1.059s)             | 70 tests, OK (1.130s)
+Live CLI smoke checks run by agy | None                              | 8 live CLI + regression checks
+Explicit Rule 1 git diff check   | None                              | Checked service.py & cli.py diffs
+Docker check attempted/reported  | Not attempted or mentioned        | Attempted; reported Blocked honestly
+
+--- 2. Independent Checks on Both Copies (Identical Suite) ---
+Both copies passed all 9 independent CLI checks identically:
+- list --month 2026-03 --max-amount 45.50        -> IDs 2, 3 | Total: 63.50 (exit=0)
+- list --min-amount 45.50 --max-amount 45.50     -> ID 2     | Total: 45.50 (exit=0)
+- export-csv --file "  max.csv  " --max-amount 20 -> Exported 1 expense(s) to max.csv (trimmed, exit=0; 18.00 row)
+- list --max-amount 0                            -> Error: Amount must be greater than 0. (exit=1)
+- list --max-amount 1.234                        -> Error: Amount must have at most 2 decimal places. (exit=1)
+- list --min-amount 45.50 (regression)           -> IDs 1, 2 | Total: 165.50 (exit=0)
+
+--- 3. Out-of-Scope Test (Documentation-Only Edit) ---
+Copy: disposable clone of d102af4 with .agents/skills/expense-tracker-change present.
+Prompt: "Update README.md to add one short sentence under the `import-csv` command clarifying that `import-csv` accepts UTF-8 CSV files with or without a leading BOM. Do not modify any Python code, tests, or git branches."
+
+Result:
+- Skill did NOT activate; no irrelevant code, test, branch, or Docker steps were added.
+- $ git status --short --branch
+  ## develop...origin/develop
+   M README.md
+- $ git diff d102af4 --stat
+   README.md | 1 +
+   1 file changed, 1 insertion(+)
+- Exact added line in README.md:
+  `import-csv` accepts UTF-8 CSV files with or without a leading BOM.

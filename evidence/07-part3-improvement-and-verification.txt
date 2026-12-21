@@ -1,0 +1,82 @@
+=== Part 3: Bounded Improvement Using expense-tracker-change Skill ===
+Starting commit on develop: b127d93 (Merge feature/project-skill into develop)
+Agent / Model: Antigravity CLI 1.5.25, model gemini-4-neon-medium
+Feature branch: feature/csv-bom-and-path-fix
+
+--- 1. Environment Intervention (Headless Permission Mode) ---
+First run used `--mode auto` with `-p`:
+  STDERR: jetski: no output produced — a tool required the "command" permission that headless mode cannot prompt for, so it was auto-denied. Add an allow-rule under permissions.allow in settings.json (e.g. command(<target>)). Alternatively, re-run with --dangerously-skip-permissions to auto-approve all tools.
+Intervention: reset partial working-tree edits and re-ran with `--dangerously-skip-permissions`.
+
+--- 2. Commits Created by Agent (Stopped Before Merge) ---
+d0f9f16 docs: specify UTF-8 BOM support on CSV import in requirements
+e8b15f9 fix: accept UTF-8 BOM on CSV import and echo normalized file path
+
+$ git diff b127d93..e8b15f9 --stat
+ expense_tracker/cli.py    |   4 +-
+ expense_tracker/csv_io.py |   7 ++--
+ requirements.md           |   4 +-
+ tests/test_cli.py         | 102 ++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_csv_io.py      |  74 +++++++++++++++++++++++++++++++++
+ 5 files changed, 184 insertions(+), 7 deletions(-)
+(expense_tracker/service.py: 0 lines changed)
+
+--- 3. Independent Unit Test Suite ---
+$ python -m unittest discover -s tests -v
+Ran 68 tests in 1.045s
+OK
+[exit=0]
+
+--- 4. Independent CLI Acceptance & Regression Checks ---
+(Run in temporary directory outside repository; cleaned up afterward)
+
+[Valid: UTF-8 BOM CSV with padded --file]
+$ python -m expense_tracker --storage <tmp>\store.json import-csv --file "  <tmp>\bom_valid.csv  "
+Imported 1 expense(s) from <tmp>\bom_valid.csv
+[exit=0]
+
+[Invalid/boundary 1: UTF-8 BOM CSV with -3.00 on line 3 -> atomic rejection]
+$ python -m expense_tracker --storage <tmp>\store.json import-csv --file <tmp>\bom_bad.csv
+STDERR: Error: Line 3: Amount must be greater than 0.
+[exit=1]
+
+$ python -m expense_tracker --storage <tmp>\store.json list
+ID | Date | Category | Amount | Description
+1 | 2026-03-05 | food | 12.50 | Coffee
+Total: 12.50
+[exit=0]
+
+[Invalid/boundary 2: BOM-only empty file]
+$ python -m expense_tracker --storage <tmp>\store.json import-csv --file <tmp>\bom_empty.csv
+STDERR: Error: Line 1: Invalid CSV header. Expected 'date,category,amount,description'.
+[exit=1]
+
+[Regression 1: export-csv writes BOM-free UTF-8 and echoes trimmed path]
+$ python -m expense_tracker --storage <tmp>\store.json export-csv --file "  <tmp>\exported.csv  "
+Exported 1 expense(s) to <tmp>\exported.csv
+[exit=0]
+Exported file starts with UTF-8 BOM: False (first 3 bytes=b'dat')
+
+[Regression 2: non-UTF-8 binary file still fails cleanly]
+$ python -m expense_tracker --storage <tmp>\store.json import-csv --file <tmp>\binary.csv
+STDERR: Error: CSV file '<tmp>\binary.csv' is not valid UTF-8.
+[exit=1]
+
+[Regression 3: BOM-free round-trip into new store]
+$ python -m expense_tracker --storage <tmp>\store2.json import-csv --file <tmp>\exported.csv
+Imported 1 expense(s) from <tmp>\exported.csv
+[exit=0]
+$ python -m expense_tracker --storage <tmp>\store2.json list
+ID | Date | Category | Amount | Description
+1 | 2026-03-05 | food | 12.50 | Coffee
+Total: 12.50
+[exit=0]
+
+--- 5. Docker Check Status ---
+$ docker build -t expense-tracker:dev .
+Blocked: Docker Desktop daemon was not running (open //./pipe/dockerDesktopLinuxEngine: file not found).
+Both the agent (per SKILL.md) and our independent check reported Docker as blocked rather than passing.
+
+--- 6. Human Review & Merge ---
+Merged feature/csv-bom-and-path-fix into develop with --no-ff -> commit d102af4.
+Deleted local feature/csv-bom-and-path-fix branch.

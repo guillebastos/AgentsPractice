@@ -1,0 +1,42 @@
+=== Skills Practice: Clean Baseline & Skill Discovery Evidence ===
+Date: 2026-12-21
+Environment: Windows PowerShell 5.1, Python 3.13.7, Git 2.55.0, Antigravity CLI 1.5.25, Docker CLI 29.10.1 (daemon stopped)
+
+--- 1. Clean Starting State (Before Any New Work) ---
+$ git log main --oneline -n 1
+ea2c768 Merge docs/evidence into main  (tags: v1.0.0, v1.1.0 preserved)
+
+$ git log develop --oneline -n 1
+99077b0 Merge docs/evidence into develop
+
+$ python -m unittest discover -s tests -v
+Ran 58 tests in 1.307s
+OK
+[exit=0]
+
+$ agy --version
+1.5.25
+
+--- 2. Project Skill Commit (GitFlow) ---
+Branch: feature/project-skill (off develop 99077b0)
+Commit: c27191b Add expense-tracker-change project skill and lessons learned
+Files:
+  .agents/skills/expense-tracker-change/SKILL.md
+  .agents/skills/expense-tracker-change/references/lessons-learned.md
+Merged into develop with --no-ff: b127d93 Merge feature/project-skill into develop
+Local branch feature/project-skill deleted after merge.
+
+--- 3. Explicit Skill Discovery & Invocation in Antigravity CLI ---
+Command:
+  agy -p "Use the expense-tracker-change skill. Do NOT modify any files or run git commands. Confirm that the skill was discovered in this workspace, read its SKILL.md and references/lessons-learned.md, and list the skill name, its three rule titles, and the exact local test command defined in SKILL.md." --mode auto --output-format text --print-timeout 120s
+
+Actual agy output:
+Confirmed: the skill was discovered in this workspace at SKILL.md, and both SKILL.md and lessons-learned.md have been read without modifying any files or running git commands.
+
+- Skill name: expense-tracker-change
+- Rule titles:
+  1. Rule 1 — Keep domain math, validation, and filtering out of cli.py
+  2. Rule 2 — Support UTF-8 with BOM on CSV reads and test atomic rejection
+  3. Rule 3 — Echo normalized CLI values and verify boundary inputs
+- Exact local test command: python -m unittest discover -s tests -v
+[exit=0]
