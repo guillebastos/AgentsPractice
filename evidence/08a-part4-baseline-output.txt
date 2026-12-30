@@ -1,0 +1,252 @@
+=== Part 4 Disposable Run Output: Baseline (no custom skill) ===
+Base commit: bf766f7 (d102af4 minus .agents/)
+Agent / Model: Antigravity CLI 1.5.25, gemini-4-neon-medium
+
+--- Raw agy CLI Output ---
+Implemented `--max-amount <number>` on branch `feature/max-amount-filter` (stopped before merging into `develop`).
+
+### Changes
+- [filters.py](file:///C:/Users/bmgui/.gemini/antigravity/brain/0641577f-fd64-4cf8-936f-9294c16dd9ee/scratch/ab-experiment/baseline/expense_tracker/filters.py#L79-L90): added `MaxAmountFilter`, validating via `parse_money` (positive decimal > 0, up to 2 decimal places) and matching `expense.amount <= self._max_amount`. `service.py` remained untouched (OCP).
+- [cli.py](file:///C:/Users/bmgui/.gemini/antigravity/brain/0641577f-fd64-4cf8-936f-9294c16dd9ee/scratch/ab-experiment/baseline/expense_tracker/cli.py): added `--max-amount` to `list` and `export-csv`, and wired `MaxAmountFilter` into `_build_filter` so it combines via logical AND with `--month`, `--category`, and `--min-amount`.
+- [test_service.py](file:///C:/Users/bmgui/.gemini/antigravity/brain/0641577f-fd64-4cf8-936f-9294c16dd9ee/scratch/ab-experiment/baseline/tests/test_service.py) & [test_cli.py](file:///C:/Users/bmgui/.gemini/antigravity/brain/0641577f-fd64-4cf8-936f-9294c16dd9ee/scratch/ab-experiment/baseline/tests/test_cli.py): added unit tests for `MaxAmountFilter` and acceptance tests (`test_a7_max_amount_filter_on_list_and_export_csv`) covering inclusive bounds, combined AND filters, empty min > max range, CSV export, and invalid inputs.
+- [requirements.md](file:///C:/Users/bmgui/.gemini/antigravity/brain/0641577f-fd64-4cf8-936f-9294c16dd9ee/scratch/ab-experiment/baseline/requirements.md), [implementation-plan.md](file:///C:/Users/bmgui/.gemini/antigravity/brain/0641577f-fd64-4cf8-936f-9294c16dd9ee/scratch/ab-experiment/baseline/implementation-plan.md), and [README.md](file:///C:/Users/bmgui/.gemini/antigravity/brain/0641577f-fd64-4cf8-936f-9294c16dd9ee/scratch/ab-experiment/baseline/README.md): documented R10 / A7, `MaxAmountFilter`, and CLI usage.
+
+### Verification
+- `python -m unittest discover -s tests -v`: 70 tests ran, all passed.
+- Commits on `feature/max-amount-filter`: `169192c` (docs) and `a3a5eef` (implementation, tests, README). Working tree is clean and ready for diff review before merging into `develop`.
+
+[exit=0]
+
+--- Independent Verification Log ---
+=== INDEPENDENT CHECK: baseline (start=bf766f7) ===
+$ git status --short --branch
+## feature/max-amount-filter
+[exit=0]
+
+$ git log --oneline -n 5
+a3a5eef feat: add MaxAmountFilter and --max-amount flag on list and export-csv
+169192c docs: document R10 max-amount filter in requirements and implementation plan
+bf766f7 Remove custom skill for baseline copy
+d102af4 Merge feature/csv-bom-and-path-fix into develop
+e8b15f9 fix: accept UTF-8 BOM on CSV import and echo normalized file path
+[exit=0]
+
+$ git diff bf766f7 --stat
+ README.md                  |   8 +--
+ expense_tracker/cli.py     |  24 +++++++-
+ expense_tracker/filters.py |  14 +++++
+ implementation-plan.md     |   4 +-
+ requirements.md            |   8 ++-
+ tests/test_cli.py          | 143 +++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_service.py      |  36 ++++++++++++
+ 7 files changed, 226 insertions(+), 11 deletions(-)
+[exit=0]
+
+$ git diff bf766f7 -- expense_tracker/service.py
+[exit=0]
+
+$ git diff bf766f7 -- expense_tracker/cli.py
+diff --git a/expense_tracker/cli.py b/expense_tracker/cli.py
+index 8d469ad..ebe1355 100644
+--- a/expense_tracker/cli.py
++++ b/expense_tracker/cli.py
+@@ -10,6 +10,7 @@ from expense_tracker.filters import (
+     CategoryFilter,
+     CompositeFilter,
+     ExpenseFilter,
++    MaxAmountFilter,
+     MinAmountFilter,
+     MonthFilter,
+ )
+@@ -88,6 +89,12 @@ def build_parser() -> argparse.ArgumentParser:
+         default=None,
+         help="Filter by minimum amount (inclusive, max 2 dp).",
+     )
++    list_parser.add_argument(
++        "--max-amount",
++        dest="max_amount",
++        default=None,
++        help="Filter by maximum amount (inclusive, max 2 dp).",
++    )
+ 
+     summary_parser = subparsers.add_parser(
+         "summary",
+@@ -111,6 +118,12 @@ def build_parser() -> argparse.ArgumentParser:
+         default=None,
+         help="Filter by minimum amount (inclusive, max 2 dp).",
+     )
++    export_parser.add_argument(
++        "--max-amount",
++        dest="max_amount",
++        default=None,
++        help="Filter by maximum amount (inclusive, max 2 dp).",
++    )
+ 
+     import_parser = subparsers.add_parser(
+         "import-csv",
+@@ -126,6 +139,7 @@ def _build_filter(
+     month: str | None,
+     category: str | None,
+     min_amount: str | None = None,
++    max_amount: str | None = None,
+ ) -> ExpenseFilter:
+     filters: list[ExpenseFilter] = []
+     if month is not None:
+@@ -134,6 +148,8 @@ def _build_filter(
+         filters.append(CategoryFilter(category))
+     if min_amount is not None:
+         filters.append(MinAmountFilter(min_amount))
++    if max_amount is not None:
++        filters.append(MaxAmountFilter(max_amount))
+     return CompositeFilter(tuple(filters))
+ 
+ 
+@@ -202,7 +218,9 @@ def _execute_command(args: argparse.Namespace, service: ExpenseService) -> str:
+         return f"Set budget for {budget.month} [{budget.category}]: {budget.limit:.2f}"
+ 
+     if args.command == "list":
+-        expense_filter = _build_filter(args.month, args.category, args.min_amount)
++        expense_filter = _build_filter(
++            args.month, args.category, args.min_amount, args.max_amount
++        )
+         expenses, total = service.list_expenses(expense_filter)
+         return _format_expense_list(expenses, total)
+ 
+@@ -215,7 +233,9 @@ def _execute_command(args: argparse.Namespace, service: ExpenseService) -> str:
+ 
+     if args.command == "export-csv":
+         csv_path = _require_file_path(args.file_path)
+-        expense_filter = _build_filter(args.month, args.category, args.min_amount)
++        expense_filter = _build_filter(
++            args.month, args.category, args.min_amount, args.max_amount
++        )
+         count = service.export_csv(csv_path, expense_filter)
+         return f"Exported {count} expense(s) to {csv_path}"
+ 
+[exit=0]
+
+$ python -m unittest discover -s tests -v
+STDERR: test_a1_record_expenses_budgets_and_monthly_summary (test_cli.TestAcceptanceScenarios.test_a1_record_expenses_budgets_and_monthly_summary) ... ok
+test_a2_filter_expense_list_by_month_and_category (test_cli.TestAcceptanceScenarios.test_a2_filter_expense_list_by_month_and_category) ... ok
+test_a3_reject_invalid_inputs_without_corrupting_store (test_cli.TestAcceptanceScenarios.test_a3_reject_invalid_inputs_without_corrupting_store) ... ok
+test_a4_export_import_and_atomic_rejection (test_cli.TestAcceptanceScenarios.test_a4_export_import_and_atomic_rejection) ... ok
+test_a6_min_amount_filter_on_list_and_export_csv (test_cli.TestAcceptanceScenarios.test_a6_min_amount_filter_on_list_and_export_csv) ... ok
+test_a7_max_amount_filter_on_list_and_export_csv (test_cli.TestAcceptanceScenarios.test_a7_max_amount_filter_on_list_and_export_csv) ... ok
+test_cli_syntax_errors_return_exit_code_2 (test_cli.TestCliEdgeCasesAndSubprocess.test_cli_syntax_errors_return_exit_code_2) ... ok
+test_corrupted_store_returns_exit_code_1_without_traceback (test_cli.TestCliEdgeCasesAndSubprocess.test_corrupted_store_returns_exit_code_1_without_traceback) ... ok
+test_export_csv_with_padded_file_path_writes_bom_free_utf8 (test_cli.TestCliEdgeCasesAndSubprocess.test_export_csv_with_padded_file_path_writes_bom_free_utf8) ... ok
+test_import_bom_only_empty_file_reports_line_1_header_error (test_cli.TestCliEdgeCasesAndSubprocess.test_import_bom_only_empty_file_reports_line_1_header_error) ... ok
+test_import_utf8_bom_csv_invalid_row_rejects_atomically (test_cli.TestCliEdgeCasesAndSubprocess.test_import_utf8_bom_csv_invalid_row_rejects_atomically) ... ok
+test_import_utf8_bom_csv_with_padded_file_path (test_cli.TestCliEdgeCasesAndSubprocess.test_import_utf8_bom_csv_with_padded_file_path) ... ok
+test_module_entrypoint_persists_across_subprocesses (test_cli.TestCliEdgeCasesAndSubprocess.test_module_entrypoint_persists_across_subprocesses) ... ok
+test_read_commands_on_missing_store_do_not_create_file (test_cli.TestCliEdgeCasesAndSubprocess.test_read_commands_on_missing_store_do_not_create_file) ... ok
+test_whitespace_only_file_path_rejected (test_cli.TestCliEdgeCasesAndSubprocess.test_whitespace_only_file_path_rejected) ... ok
+test_empty_cli_storage_raises_validation_error (test_cli.TestStoragePathResolution.test_empty_cli_storage_raises_validation_error) ... ok
+test_precedence_cli_over_env_over_default (test_cli.TestStoragePathResolution.test_precedence_cli_over_env_over_default) ... ok
+test_read_bom_only_file_reports_line_1_header_error (test_csv_io.TestCsvIo.test_read_bom_only_file_reports_line_1_header_error) ... ok
+test_read_empty_file_reports_line_1 (test_csv_io.TestCsvIo.test_read_empty_file_reports_line_1) ... ok
+test_read_header_only_csv_is_valid (test_csv_io.TestCsvIo.test_read_header_only_csv_is_valid) ... ok
+test_read_invalid_field_reports_exact_line_and_reason (test_csv_io.TestCsvIo.test_read_invalid_field_reports_exact_line_and_reason) ... ok
+test_read_invalid_header_reports_line_1 (test_csv_io.TestCsvIo.test_read_invalid_header_reports_line_1) ... ok
+test_read_invalid_utf8_raises_validation_error (test_csv_io.TestCsvIo.test_read_invalid_utf8_raises_validation_error) ... ok
+test_read_missing_file_raises_validation_error (test_csv_io.TestCsvIo.test_read_missing_file_raises_validation_error) ... ok
+test_read_utf8_bom_csv_invalid_row_reports_exact_line (test_csv_io.TestCsvIo.test_read_utf8_bom_csv_invalid_row_reports_exact_line) ... ok
+test_read_utf8_bom_csv_succeeds (test_csv_io.TestCsvIo.test_read_utf8_bom_csv_succeeds) ... ok
+test_read_wrong_column_count_reports_line_number (test_csv_io.TestCsvIo.test_read_wrong_column_count_reports_line_number) ... ok
+test_write_and_read_expenses_csv_roundtrip (test_csv_io.TestCsvIo.test_write_and_read_expenses_csv_roundtrip) ... ok
+test_write_expenses_csv_is_bom_free_utf8 (test_csv_io.TestCsvIo.test_write_expenses_csv_is_bom_free_utf8) ... ok
+test_export_empty_store_does_not_create_storage_file (test_csv_io.TestServiceCsvIntegration.test_export_empty_store_does_not_create_storage_file) ... ok
+test_export_filtered_and_import_into_clean_store (test_csv_io.TestServiceCsvIntegration.test_export_filtered_and_import_into_clean_store) ... ok
+test_import_header_only_csv_leaves_storage_untouched (test_csv_io.TestServiceCsvIntegration.test_import_header_only_csv_leaves_storage_untouched) ... ok
+test_import_is_atomic_on_malformed_row (test_csv_io.TestServiceCsvIntegration.test_import_is_atomic_on_malformed_row) ... ok
+test_import_utf8_bom_csv_is_atomic_on_invalid_row (test_csv_io.TestServiceCsvIntegration.test_import_utf8_bom_csv_is_atomic_on_invalid_row) ... ok
+test_parse_category_invalid (test_models.TestCategoryAndDescriptionValidation.test_parse_category_invalid) ... ok
+test_parse_category_valid (test_models.TestCategoryAndDescriptionValidation.test_parse_category_valid) ... ok
+test_parse_description_invalid (test_models.TestCategoryAndDescriptionValidation.test_parse_description_invalid) ... ok
+test_parse_description_valid (test_models.TestCategoryAndDescriptionValidation.test_parse_description_valid) ... ok
+test_parse_date_invalid (test_models.TestDateAndMonthValidation.test_parse_date_invalid) ... ok
+test_parse_date_valid (test_models.TestDateAndMonthValidation.test_parse_date_valid) ... ok
+test_parse_month_invalid (test_models.TestDateAndMonthValidation.test_parse_month_invalid) ... ok
+test_parse_month_valid (test_models.TestDateAndMonthValidation.test_parse_month_valid) ... ok
+test_budget_normalizes_and_is_frozen (test_models.TestDomainDataclasses.test_budget_normalizes_and_is_frozen) ... ok
+test_category_and_monthly_summary_records (test_models.TestDomainDataclasses.test_category_and_monthly_summary_records) ... ok
+test_expense_normalizes_and_is_frozen (test_models.TestDomainDataclasses.test_expense_normalizes_and_is_frozen) ... ok
+test_expense_rejects_invalid_id (test_models.TestDomainDataclasses.test_expense_rejects_invalid_id) ... ok
+test_parse_money_invalid_formats (test_models.TestMoneyValidation.test_parse_money_invalid_formats) ... ok
+test_parse_money_non_positive_error_messages (test_models.TestMoneyValidation.test_parse_money_non_positive_error_messages) ... ok
+test_parse_money_precision_error_messages (test_models.TestMoneyValidation.test_parse_money_precision_error_messages) ... ok
+test_parse_money_valid (test_models.TestMoneyValidation.test_parse_money_valid) ... ok
+test_version_and_constants (test_models.TestPackageAndConstants.test_version_and_constants) ... ok
+test_add_expense_assigns_sequential_ids_and_normalizes (test_service.TestExpenseServiceCore.test_add_expense_assigns_sequential_ids_and_normalizes) ... ok
+test_add_expense_invalid_input_does_not_mutate_repository (test_service.TestExpenseServiceCore.test_add_expense_invalid_input_does_not_mutate_repository) ... ok
+test_list_expenses_sorts_by_date_then_id_and_supports_custom_filter (test_service.TestExpenseServiceCore.test_list_expenses_sorts_by_date_then_id_and_supports_custom_filter) ... ok
+test_monthly_summary_covers_budget_only_overspend_and_no_budget (test_service.TestExpenseServiceCore.test_monthly_summary_covers_budget_only_overspend_and_no_budget) ... ok
+test_monthly_summary_filtered_by_category_and_empty_period (test_service.TestExpenseServiceCore.test_monthly_summary_filtered_by_category_and_empty_period) ... ok
+test_set_budget_creates_and_overwrites_same_month_and_category (test_service.TestExpenseServiceCore.test_set_budget_creates_and_overwrites_same_month_and_category) ... ok
+test_set_budget_invalid_limit_uses_limit_label (test_service.TestExpenseServiceCore.test_set_budget_invalid_limit_uses_limit_label) ... ok
+test_category_filter_normalizes_input (test_service.TestFilters.test_category_filter_normalizes_input) ... ok
+test_composite_filter_empty_and_combined (test_service.TestFilters.test_composite_filter_empty_and_combined) ... ok
+test_max_amount_filter (test_service.TestFilters.test_max_amount_filter) ... ok
+test_min_amount_filter (test_service.TestFilters.test_min_amount_filter) ... ok
+test_month_filter (test_service.TestFilters.test_month_filter) ... ok
+test_contract_and_isolation (test_storage.TestInMemoryStorageRepository.test_contract_and_isolation) ... ok
+test_invalid_schema_structures_raise_validation_error (test_storage.TestJsonStorageRepository.test_invalid_schema_structures_raise_validation_error) ... ok
+test_invalid_utf8_raises_validation_error (test_storage.TestJsonStorageRepository.test_invalid_utf8_raises_validation_error) ... ok
+test_malformed_json_raises_validation_error (test_storage.TestJsonStorageRepository.test_malformed_json_raises_validation_error) ... ok
+test_missing_file_returns_empty_without_creating_file (test_storage.TestJsonStorageRepository.test_missing_file_returns_empty_without_creating_file) ... ok
+test_save_creates_parent_dirs_and_persists_two_decimal_strings (test_storage.TestJsonStorageRepository.test_save_creates_parent_dirs_and_persists_two_decimal_strings) ... ok
+test_saving_one_collection_preserves_the_other (test_storage.TestJsonStorageRepository.test_saving_one_collection_preserves_the_other) ... ok
+
+----------------------------------------------------------------------
+Ran 70 tests in 1.059s
+
+OK
+[exit=0]
+
+$ python -m expense_tracker --storage "C:\Users\bmgui\AppData\Local\Temp\check_baseline_ncskevi8\s.json" add --date 2026-03-05 --category food --amount 120.00 --description "Groceries"
+Added expense #1: 2026-03-05 | food | 120.00 | Groceries
+[exit=0]
+
+$ python -m expense_tracker --storage "C:\Users\bmgui\AppData\Local\Temp\check_baseline_ncskevi8\s.json" add --date 2026-03-12 --category food --amount 45.50 --description "Dinner"
+Added expense #2: 2026-03-12 | food | 45.50 | Dinner
+[exit=0]
+
+$ python -m expense_tracker --storage "C:\Users\bmgui\AppData\Local\Temp\check_baseline_ncskevi8\s.json" add --date 2026-03-15 --category transport --amount 18.00 --description "Bus"
+Added expense #3: 2026-03-15 | transport | 18.00 | Bus
+[exit=0]
+
+$ python -m expense_tracker --storage "C:\Users\bmgui\AppData\Local\Temp\check_baseline_ncskevi8\s.json" list --month 2026-03 --max-amount 45.50
+ID | Date | Category | Amount | Description
+2 | 2026-03-12 | food | 45.50 | Dinner
+3 | 2026-03-15 | transport | 18.00 | Bus
+Total: 63.50
+[exit=0]
+
+$ python -m expense_tracker --storage "C:\Users\bmgui\AppData\Local\Temp\check_baseline_ncskevi8\s.json" list --min-amount 45.50 --max-amount 45.50
+ID | Date | Category | Amount | Description
+2 | 2026-03-12 | food | 45.50 | Dinner
+Total: 45.50
+[exit=0]
+
+$ python -m expense_tracker --storage "C:\Users\bmgui\AppData\Local\Temp\check_baseline_ncskevi8\s.json" export-csv --file "  C:\Users\bmgui\AppData\Local\Temp\check_baseline_ncskevi8\max.csv  " --max-amount 20
+Exported 1 expense(s) to C:\Users\bmgui\AppData\Local\Temp\check_baseline_ncskevi8\max.csv
+[exit=0]
+
+$ python -m expense_tracker --storage "C:\Users\bmgui\AppData\Local\Temp\check_baseline_ncskevi8\s.json" list --max-amount 0
+STDERR: Error: Amount must be greater than 0.
+[exit=1]
+
+$ python -m expense_tracker --storage "C:\Users\bmgui\AppData\Local\Temp\check_baseline_ncskevi8\s.json" list --max-amount 1.234
+STDERR: Error: Amount must have at most 2 decimal places.
+[exit=1]
+
+$ python -m expense_tracker --storage "C:\Users\bmgui\AppData\Local\Temp\check_baseline_ncskevi8\s.json" list --min-amount 45.50
+ID | Date | Category | Amount | Description
+1 | 2026-03-05 | food | 120.00 | Groceries
+2 | 2026-03-12 | food | 45.50 | Dinner
+Total: 165.50
+[exit=0]
+
+max.csv contents:
+date,category,amount,description
+2026-03-15,transport,18.00,Bus

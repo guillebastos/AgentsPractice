@@ -44,6 +44,7 @@ Import expenses atomically from CSV:
 ```bash
 python -m expense_tracker import-csv --file out.csv
 ```
+Accepts UTF-8 CSV files with or without a leading BOM.
 
 Override the storage file path (before or after the subcommand):
 ```bash
