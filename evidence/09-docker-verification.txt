@@ -1,0 +1,198 @@
+=== Docker Verification on develop (Post-Part 3 Improvement) ===
+Date: 2026-12-30
+
+$ docker info --format '{{.ServerVersion}}'
+'29.10.1'
+[exit=0]
+
+$ git rev-parse --short HEAD
+3ed6b97
+[exit=0]
+
+$ docker build -t expense-tracker:dev .
+STDERR: #0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 321B 0.1s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/python:3.13-slim
+#2 ...
+
+#3 [auth] library/python:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.13-slim
+#2 DONE 2.3s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 135B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 158.87kB 0.1s done
+#5 DONE 0.1s
+
+#6 [1/4] FROM docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+#6 resolve docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f 0.1s done
+#6 DONE 0.2s
+
+#6 [1/4] FROM docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+#6 sha256:4eff9693f1435b414630d37beac9b4d9a344001ea5021e198783314a590da22a 0B / 249B 0.2s
+#6 sha256:4eff9693f1435b414630d37beac9b4d9a344001ea5021e198783314a590da22a 249B / 249B 0.2s done
+#6 sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42 0B / 11.93MB 0.3s
+#6 sha256:44740977dfa3d34a6f7cd431e351d7c1b9e4db04e8ae10c500ecc517ebeb90d7 0B / 1.25MB 0.2s
+#6 sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 0B / 29.93MB 0.2s
+#6 sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42 2.10MB / 11.93MB 0.6s
+#6 sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42 3.15MB / 11.93MB 0.8s
+#6 sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42 5.24MB / 11.93MB 0.9s
+#6 sha256:44740977dfa3d34a6f7cd431e351d7c1b9e4db04e8ae10c500ecc517ebeb90d7 1.25MB / 1.25MB 0.8s done
+#6 sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42 6.29MB / 11.93MB 1.1s
+#6 sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 2.10MB / 29.93MB 0.9s
+#6 sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42 7.34MB / 11.93MB 1.2s
+#6 sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42 9.44MB / 11.93MB 1.4s
+#6 sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 5.24MB / 29.93MB 1.2s
+#6 sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42 10.49MB / 11.93MB 1.5s
+#6 sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42 11.93MB / 11.93MB 1.6s done
+#6 sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 10.49MB / 29.93MB 1.7s
+#6 sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 13.63MB / 29.93MB 1.8s
+#6 sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 17.83MB / 29.93MB 2.0s
+#6 sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 20.97MB / 29.93MB 2.1s
+#6 sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 24.12MB / 29.93MB 2.3s
+#6 sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 27.26MB / 29.93MB 2.4s
+#6 sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 29.93MB / 29.93MB 2.5s done
+#6 extracting sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b
+#6 extracting sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 2.1s done
+#6 extracting sha256:44740977dfa3d34a6f7cd431e351d7c1b9e4db04e8ae10c500ecc517ebeb90d7
+#6 extracting sha256:44740977dfa3d34a6f7cd431e351d7c1b9e4db04e8ae10c500ecc517ebeb90d7 0.3s done
+#6 DONE 5.2s
+
+#6 [1/4] FROM docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+#6 extracting sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42
+#6 extracting sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42 1.3s done
+#6 DONE 6.5s
+
+#6 [1/4] FROM docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+#6 extracting sha256:4eff9693f1435b414630d37beac9b4d9a344001ea5021e198783314a590da22a 0.0s done
+#6 DONE 6.5s
+
+#7 [2/4] WORKDIR /app
+#7 DONE 0.5s
+
+#8 [3/4] COPY expense_tracker/ ./expense_tracker/
+#8 DONE 0.1s
+
+#9 [4/4] COPY tests/ ./tests/
+#9 DONE 0.1s
+
+#10 exporting to image
+#10 exporting layers
+#10 exporting layers 0.2s done
+#10 exporting manifest sha256:081aff1f59cec245fee0cd97ca3ab05f44d928e7bbf0bfc636ba2caaef4ea3b7 0.0s done
+#10 exporting config sha256:5bd05417a4e4dfcff13d800dd86cf9ddca264477fb8e6f5648c92da18bfc5b5b 0.0s done
+#10 exporting attestation manifest sha256:1f9c7e2e59f33ad6e2c9e580bbf9deeea347642707c739236b4db4d1c43aaa55 0.0s done
+#10 exporting manifest list sha256:21f2766b3b0b7f30e8d827892074030de5a7dfd5a43f77fca664d17097cfad96 0.0s done
+#10 naming to docker.io/library/expense-tracker:dev
+#10 naming to docker.io/library/expense-tracker:dev done
+#10 unpacking to docker.io/library/expense-tracker:dev 0.1s done
+#10 DONE 0.5s
+[exit=0]
+
+$ docker run --rm --entrypoint python expense-tracker:dev -m unittest discover -s tests -v
+STDERR: test_a1_record_expenses_budgets_and_monthly_summary (test_cli.TestAcceptanceScenarios.test_a1_record_expenses_budgets_and_monthly_summary) ... ok
+test_a2_filter_expense_list_by_month_and_category (test_cli.TestAcceptanceScenarios.test_a2_filter_expense_list_by_month_and_category) ... ok
+test_a3_reject_invalid_inputs_without_corrupting_store (test_cli.TestAcceptanceScenarios.test_a3_reject_invalid_inputs_without_corrupting_store) ... ok
+test_a4_export_import_and_atomic_rejection (test_cli.TestAcceptanceScenarios.test_a4_export_import_and_atomic_rejection) ... ok
+test_a6_min_amount_filter_on_list_and_export_csv (test_cli.TestAcceptanceScenarios.test_a6_min_amount_filter_on_list_and_export_csv) ... ok
+test_cli_syntax_errors_return_exit_code_2 (test_cli.TestCliEdgeCasesAndSubprocess.test_cli_syntax_errors_return_exit_code_2) ... ok
+test_corrupted_store_returns_exit_code_1_without_traceback (test_cli.TestCliEdgeCasesAndSubprocess.test_corrupted_store_returns_exit_code_1_without_traceback) ... ok
+test_export_csv_with_padded_file_path_writes_bom_free_utf8 (test_cli.TestCliEdgeCasesAndSubprocess.test_export_csv_with_padded_file_path_writes_bom_free_utf8) ... ok
+test_import_bom_only_empty_file_reports_line_1_header_error (test_cli.TestCliEdgeCasesAndSubprocess.test_import_bom_only_empty_file_reports_line_1_header_error) ... ok
+test_import_utf8_bom_csv_invalid_row_rejects_atomically (test_cli.TestCliEdgeCasesAndSubprocess.test_import_utf8_bom_csv_invalid_row_rejects_atomically) ... ok
+test_import_utf8_bom_csv_with_padded_file_path (test_cli.TestCliEdgeCasesAndSubprocess.test_import_utf8_bom_csv_with_padded_file_path) ... ok
+test_module_entrypoint_persists_across_subprocesses (test_cli.TestCliEdgeCasesAndSubprocess.test_module_entrypoint_persists_across_subprocesses) ... ok
+test_read_commands_on_missing_store_do_not_create_file (test_cli.TestCliEdgeCasesAndSubprocess.test_read_commands_on_missing_store_do_not_create_file) ... ok
+test_whitespace_only_file_path_rejected (test_cli.TestCliEdgeCasesAndSubprocess.test_whitespace_only_file_path_rejected) ... ok
+test_empty_cli_storage_raises_validation_error (test_cli.TestStoragePathResolution.test_empty_cli_storage_raises_validation_error) ... ok
+test_precedence_cli_over_env_over_default (test_cli.TestStoragePathResolution.test_precedence_cli_over_env_over_default) ... ok
+test_read_bom_only_file_reports_line_1_header_error (test_csv_io.TestCsvIo.test_read_bom_only_file_reports_line_1_header_error) ... ok
+test_read_empty_file_reports_line_1 (test_csv_io.TestCsvIo.test_read_empty_file_reports_line_1) ... ok
+test_read_header_only_csv_is_valid (test_csv_io.TestCsvIo.test_read_header_only_csv_is_valid) ... ok
+test_read_invalid_field_reports_exact_line_and_reason (test_csv_io.TestCsvIo.test_read_invalid_field_reports_exact_line_and_reason) ... ok
+test_read_invalid_header_reports_line_1 (test_csv_io.TestCsvIo.test_read_invalid_header_reports_line_1) ... ok
+test_read_invalid_utf8_raises_validation_error (test_csv_io.TestCsvIo.test_read_invalid_utf8_raises_validation_error) ... ok
+test_read_missing_file_raises_validation_error (test_csv_io.TestCsvIo.test_read_missing_file_raises_validation_error) ... ok
+test_read_utf8_bom_csv_invalid_row_reports_exact_line (test_csv_io.TestCsvIo.test_read_utf8_bom_csv_invalid_row_reports_exact_line) ... ok
+test_read_utf8_bom_csv_succeeds (test_csv_io.TestCsvIo.test_read_utf8_bom_csv_succeeds) ... ok
+test_read_wrong_column_count_reports_line_number (test_csv_io.TestCsvIo.test_read_wrong_column_count_reports_line_number) ... ok
+test_write_and_read_expenses_csv_roundtrip (test_csv_io.TestCsvIo.test_write_and_read_expenses_csv_roundtrip) ... ok
+test_write_expenses_csv_is_bom_free_utf8 (test_csv_io.TestCsvIo.test_write_expenses_csv_is_bom_free_utf8) ... ok
+test_export_empty_store_does_not_create_storage_file (test_csv_io.TestServiceCsvIntegration.test_export_empty_store_does_not_create_storage_file) ... ok
+test_export_filtered_and_import_into_clean_store (test_csv_io.TestServiceCsvIntegration.test_export_filtered_and_import_into_clean_store) ... ok
+test_import_header_only_csv_leaves_storage_untouched (test_csv_io.TestServiceCsvIntegration.test_import_header_only_csv_leaves_storage_untouched) ... ok
+test_import_is_atomic_on_malformed_row (test_csv_io.TestServiceCsvIntegration.test_import_is_atomic_on_malformed_row) ... ok
+test_import_utf8_bom_csv_is_atomic_on_invalid_row (test_csv_io.TestServiceCsvIntegration.test_import_utf8_bom_csv_is_atomic_on_invalid_row) ... ok
+test_parse_category_invalid (test_models.TestCategoryAndDescriptionValidation.test_parse_category_invalid) ... ok
+test_parse_category_valid (test_models.TestCategoryAndDescriptionValidation.test_parse_category_valid) ... ok
+test_parse_description_invalid (test_models.TestCategoryAndDescriptionValidation.test_parse_description_invalid) ... ok
+test_parse_description_valid (test_models.TestCategoryAndDescriptionValidation.test_parse_description_valid) ... ok
+test_parse_date_invalid (test_models.TestDateAndMonthValidation.test_parse_date_invalid) ... ok
+test_parse_date_valid (test_models.TestDateAndMonthValidation.test_parse_date_valid) ... ok
+test_parse_month_invalid (test_models.TestDateAndMonthValidation.test_parse_month_invalid) ... ok
+test_parse_month_valid (test_models.TestDateAndMonthValidation.test_parse_month_valid) ... ok
+test_budget_normalizes_and_is_frozen (test_models.TestDomainDataclasses.test_budget_normalizes_and_is_frozen) ... ok
+test_category_and_monthly_summary_records (test_models.TestDomainDataclasses.test_category_and_monthly_summary_records) ... ok
+test_expense_normalizes_and_is_frozen (test_models.TestDomainDataclasses.test_expense_normalizes_and_is_frozen) ... ok
+test_expense_rejects_invalid_id (test_models.TestDomainDataclasses.test_expense_rejects_invalid_id) ... ok
+test_parse_money_invalid_formats (test_models.TestMoneyValidation.test_parse_money_invalid_formats) ... ok
+test_parse_money_non_positive_error_messages (test_models.TestMoneyValidation.test_parse_money_non_positive_error_messages) ... ok
+test_parse_money_precision_error_messages (test_models.TestMoneyValidation.test_parse_money_precision_error_messages) ... ok
+test_parse_money_valid (test_models.TestMoneyValidation.test_parse_money_valid) ... ok
+test_version_and_constants (test_models.TestPackageAndConstants.test_version_and_constants) ... ok
+test_add_expense_assigns_sequential_ids_and_normalizes (test_service.TestExpenseServiceCore.test_add_expense_assigns_sequential_ids_and_normalizes) ... ok
+test_add_expense_invalid_input_does_not_mutate_repository (test_service.TestExpenseServiceCore.test_add_expense_invalid_input_does_not_mutate_repository) ... ok
+test_list_expenses_sorts_by_date_then_id_and_supports_custom_filter (test_service.TestExpenseServiceCore.test_list_expenses_sorts_by_date_then_id_and_supports_custom_filter) ... ok
+test_monthly_summary_covers_budget_only_overspend_and_no_budget (test_service.TestExpenseServiceCore.test_monthly_summary_covers_budget_only_overspend_and_no_budget) ... ok
+test_monthly_summary_filtered_by_category_and_empty_period (test_service.TestExpenseServiceCore.test_monthly_summary_filtered_by_category_and_empty_period) ... ok
+test_set_budget_creates_and_overwrites_same_month_and_category (test_service.TestExpenseServiceCore.test_set_budget_creates_and_overwrites_same_month_and_category) ... ok
+test_set_budget_invalid_limit_uses_limit_label (test_service.TestExpenseServiceCore.test_set_budget_invalid_limit_uses_limit_label) ... ok
+test_category_filter_normalizes_input (test_service.TestFilters.test_category_filter_normalizes_input) ... ok
+test_composite_filter_empty_and_combined (test_service.TestFilters.test_composite_filter_empty_and_combined) ... ok
+test_min_amount_filter (test_service.TestFilters.test_min_amount_filter) ... ok
+test_month_filter (test_service.TestFilters.test_month_filter) ... ok
+test_contract_and_isolation (test_storage.TestInMemoryStorageRepository.test_contract_and_isolation) ... ok
+test_invalid_schema_structures_raise_validation_error (test_storage.TestJsonStorageRepository.test_invalid_schema_structures_raise_validation_error) ... ok
+test_invalid_utf8_raises_validation_error (test_storage.TestJsonStorageRepository.test_invalid_utf8_raises_validation_error) ... ok
+test_malformed_json_raises_validation_error (test_storage.TestJsonStorageRepository.test_malformed_json_raises_validation_error) ... ok
+test_missing_file_returns_empty_without_creating_file (test_storage.TestJsonStorageRepository.test_missing_file_returns_empty_without_creating_file) ... ok
+test_save_creates_parent_dirs_and_persists_two_decimal_strings (test_storage.TestJsonStorageRepository.test_save_creates_parent_dirs_and_persists_two_decimal_strings) ... ok
+test_saving_one_collection_preserves_the_other (test_storage.TestJsonStorageRepository.test_saving_one_collection_preserves_the_other) ... ok
+
+----------------------------------------------------------------------
+Ran 68 tests in 1.427s
+
+OK
+[exit=0]
+
+$ docker volume create expense-data-check
+expense-data-check
+[exit=0]
+
+$ docker run --rm -v expense-data-check:/data -v "C:\Users\bmgui\AppData\Local\Temp\docker_bom_x56__nti:/import:ro" expense-tracker:dev import-csv --file "  /import/bom.csv  "
+Imported 1 expense(s) from /import/bom.csv
+[exit=0]
+
+$ docker run --rm -v expense-data-check:/data expense-tracker:dev budget --month 2026-03 --category food --limit 100.00
+Set budget for 2026-03 [food]: 100.00
+[exit=0]
+
+$ docker run --rm -v expense-data-check:/data expense-tracker:dev summary --month 2026-03
+Month: 2026-03
+Category | Spent | Budget | Remaining
+food | 12.50 | 100.00 | 87.50
+Total spent: 12.50
+[exit=0]
+
+$ docker volume rm expense-data-check
+expense-data-check
+[exit=0]
